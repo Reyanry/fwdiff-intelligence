@@ -1,3 +1,4 @@
+
 """
 FWDiff Intelligence - Command Line Interface.
 Main entry point for the FWDiff application.
@@ -15,6 +16,12 @@ from fwdiff.firmware.scan import scan_firmware
 from fwdiff.intelligence.filesystems import analyze_filesystems
 from fwdiff.intelligence.components import analyze_components
 from fwdiff.intelligence.security import analyze_security
+from fwdiff.reports.generator import (
+    generate_comparison_report,
+    save_json_report,
+)
+
+
 def main():
     """Start the FWDiff command-line application."""
 
@@ -26,11 +33,12 @@ def main():
     parser.add_argument(
         "--version",
         action="version",
-        version="FWDiff Intelligence 0.1.0",
+        version="FWDiff Intelligence 0.2.0",
     )
 
     subparsers = parser.add_subparsers(dest="command")
 
+    # Compare command
     compare_parser = subparsers.add_parser(
         "compare",
         help="Compare two firmware directories.",
@@ -42,13 +50,20 @@ def main():
         action="store_true",
         help="Output comparison results as JSON.",
     )
+    compare_parser.add_argument(
+        "--output",
+        type=Path,
+        help="Save the comparison report as a JSON file.",
+    )
 
+    # Identify command
     identify_parser = subparsers.add_parser(
         "identify",
         help="Identify the type of a file.",
     )
     identify_parser.add_argument("file_path", type=Path)
 
+    # Extract command
     extract_parser = subparsers.add_parser(
         "extract",
         help="Extract files from a firmware image using Binwalk.",
@@ -56,30 +71,37 @@ def main():
     extract_parser.add_argument("firmware_path", type=Path)
     extract_parser.add_argument("output_dir", type=Path)
 
+    # Scan command
     scan_parser = subparsers.add_parser(
         "scan",
         help="Scan a firmware image with Binwalk.",
     )
     scan_parser.add_argument("firmware_path", type=Path)
 
+    # Analyze command
     analyze_parser = subparsers.add_parser(
         "analyze",
         help="Analyze filesystem structures in a firmware image.",
     )
     analyze_parser.add_argument("firmware_path", type=Path)
+
+    # Components command
     components_parser = subparsers.add_parser(
         "components",
         help="Analyze components in an extracted firmware directory.",
     )
     components_parser.add_argument("directory", type=Path)
+
+    # Security command
     security_parser = subparsers.add_parser(
         "security",
         help="Analyze security indicators in extracted firmware.",
     )
     security_parser.add_argument("directory", type=Path)
+
     args = parser.parse_args()
 
-
+    # Identify
     if args.command == "identify":
         try:
             file_type = identify_file(args.file_path)
@@ -89,6 +111,7 @@ def main():
         print(f"{args.file_path}: {file_type}")
         return
 
+    # Scan
     if args.command == "scan":
         try:
             results = scan_firmware(args.firmware_path)
@@ -98,6 +121,7 @@ def main():
         print(json.dumps(results, indent=4))
         return
 
+    # Analyze filesystems
     if args.command == "analyze":
         try:
             results = scan_firmware(args.firmware_path)
@@ -108,6 +132,7 @@ def main():
         print(json.dumps(report, indent=4))
         return
 
+    # Analyze components
     if args.command == "components":
         try:
             report = analyze_components(args.directory)
@@ -117,6 +142,7 @@ def main():
         print(json.dumps(report, indent=4))
         return
 
+    # Analyze security
     if args.command == "security":
         try:
             report = analyze_security(args.directory)
@@ -126,6 +152,7 @@ def main():
         print(json.dumps(report, indent=4))
         return
 
+    # Extract firmware
     if args.command == "extract":
         try:
             output_dir = extract_firmware(
@@ -138,6 +165,7 @@ def main():
         print(f"Extraction completed: {output_dir}")
         return
 
+    # Compare firmware
     if args.command == "compare":
         try:
             result = compare_directories(
@@ -147,14 +175,18 @@ def main():
         except (FileNotFoundError, NotADirectoryError) as error:
             parser.error(str(error))
 
+        report = generate_comparison_report(result)
+
+        if args.output:
+            try:
+                saved_path = save_json_report(report, args.output)
+            except OSError as error:
+                parser.error(str(error))
+
+            print(f"Report saved: {saved_path}")
+            return
+
         if args.json:
-            report = {
-                "summary": result.summary,
-                "added": result.added,
-                "deleted": result.deleted,
-                "modified": result.modified,
-                "unchanged": result.unchanged,
-            }
             print(json.dumps(report, indent=4))
             return
 
