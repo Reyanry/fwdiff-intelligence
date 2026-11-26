@@ -13,8 +13,8 @@ from fwdiff.firmware.extract import extract_firmware
 from fwdiff.firmware.identify import identify_file
 from fwdiff.firmware.scan import scan_firmware
 from fwdiff.intelligence.filesystems import analyze_filesystems
-
-
+from fwdiff.intelligence.components import analyze_components
+from fwdiff.intelligence.security import analyze_security
 def main():
     """Start the FWDiff command-line application."""
 
@@ -67,8 +67,18 @@ def main():
         help="Analyze filesystem structures in a firmware image.",
     )
     analyze_parser.add_argument("firmware_path", type=Path)
-
+    components_parser = subparsers.add_parser(
+        "components",
+        help="Analyze components in an extracted firmware directory.",
+    )
+    components_parser.add_argument("directory", type=Path)
+    security_parser = subparsers.add_parser(
+        "security",
+        help="Analyze security indicators in extracted firmware.",
+    )
+    security_parser.add_argument("directory", type=Path)
     args = parser.parse_args()
+
 
     if args.command == "identify":
         try:
@@ -93,6 +103,24 @@ def main():
             results = scan_firmware(args.firmware_path)
             report = analyze_filesystems(results)
         except (OSError, ValueError, subprocess.CalledProcessError) as error:
+            parser.error(str(error))
+
+        print(json.dumps(report, indent=4))
+        return
+
+    if args.command == "components":
+        try:
+            report = analyze_components(args.directory)
+        except (OSError, ValueError) as error:
+            parser.error(str(error))
+
+        print(json.dumps(report, indent=4))
+        return
+
+    if args.command == "security":
+        try:
+            report = analyze_security(args.directory)
+        except (OSError, ValueError) as error:
             parser.error(str(error))
 
         print(json.dumps(report, indent=4))
