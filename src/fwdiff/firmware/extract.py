@@ -27,6 +27,31 @@ def extract_firmware(
 
     output_dir.mkdir(parents=True, exist_ok=True)
 
+    try:
+        result = subprocess.run(
+            ["unsquashfs", "-s", str(firmware_path)],
+            capture_output=True,
+            text=True,
+        )
+
+        if result.returncode == 0:
+            subprocess.run(
+                [
+                    "unsquashfs",
+                    "-d",
+                    str(output_dir),
+                    str(firmware_path),
+                ],
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            return output_dir
+
+    except FileNotFoundError:
+        pass
+
+
     subprocess.run(
         [
             "binwalk",
