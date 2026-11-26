@@ -1,8 +1,8 @@
-
 """
 FWDiff Intelligence - Command Line Interface.
 Main entry point for the FWDiff application.
 """
+
 import argparse
 import json
 import subprocess
@@ -12,86 +12,61 @@ from fwdiff.comparison.engine import compare_directories
 from fwdiff.firmware.extract import extract_firmware
 from fwdiff.firmware.identify import identify_file
 from fwdiff.firmware.scan import scan_firmware
+from fwdiff.intelligence.filesystems import analyze_filesystems
+
 
 def main():
     """Start the FWDiff command-line application."""
 
     parser = argparse.ArgumentParser(
         prog="fwdiff",
-        description="Evidence-driven firmware comparison and reverse engineering."
+        description="Evidence-driven firmware comparison and reverse engineering.",
     )
 
     parser.add_argument(
         "--version",
         action="version",
-        version="FWDiff Intelligence 0.1.0"
+        version="FWDiff Intelligence 0.1.0",
     )
 
     subparsers = parser.add_subparsers(dest="command")
 
     compare_parser = subparsers.add_parser(
         "compare",
-        help="Compare two firmware directories."
+        help="Compare two firmware directories.",
     )
-
-    compare_parser.add_argument(
-        "firmware_a",
-        type=Path,
-        help="Path to the first firmware directory."
-    )
-
-    compare_parser.add_argument(
-        "firmware_b",
-        type=Path,
-        help="Path to the second firmware directory."
-    )
-
+    compare_parser.add_argument("firmware_a", type=Path)
+    compare_parser.add_argument("firmware_b", type=Path)
     compare_parser.add_argument(
         "--json",
         action="store_true",
-        help="Output comparison results as JSON."
+        help="Output comparison results as JSON.",
     )
 
     identify_parser = subparsers.add_parser(
         "identify",
-        help="Identify the type of a file."
+        help="Identify the type of a file.",
     )
-
-    identify_parser.add_argument(
-        "file_path",
-        type=Path,
-        help="Path to the file to identify."
-    )
+    identify_parser.add_argument("file_path", type=Path)
 
     extract_parser = subparsers.add_parser(
         "extract",
-        help="Extract files from a firmware image using Binwalk."
+        help="Extract files from a firmware image using Binwalk.",
     )
-
-    extract_parser.add_argument(
-        "firmware_path",
-        type=Path,
-        help="Path to the firmware image."
-    )
-
-    extract_parser.add_argument(
-        "output_dir",
-        type=Path,
-        help="Directory where extracted files will be saved."
-    )
-
+    extract_parser.add_argument("firmware_path", type=Path)
+    extract_parser.add_argument("output_dir", type=Path)
 
     scan_parser = subparsers.add_parser(
         "scan",
-        help="Scan a firmware image with Binwalk."
+        help="Scan a firmware image with Binwalk.",
     )
+    scan_parser.add_argument("firmware_path", type=Path)
 
-    scan_parser.add_argument(
-        "firmware_path",
-        type=Path,
-        help="Path to the firmware image."
+    analyze_parser = subparsers.add_parser(
+        "analyze",
+        help="Analyze filesystem structures in a firmware image.",
     )
-
+    analyze_parser.add_argument("firmware_path", type=Path)
 
     args = parser.parse_args()
 
@@ -104,22 +79,30 @@ def main():
         print(f"{args.file_path}: {file_type}")
         return
 
-
     if args.command == "scan":
         try:
-            scan_results = scan_firmware(args.firmware_path)
+            results = scan_firmware(args.firmware_path)
         except (OSError, ValueError, subprocess.CalledProcessError) as error:
             parser.error(str(error))
 
-        print(json.dumps(scan_results, indent=4))
+        print(json.dumps(results, indent=4))
         return
 
+    if args.command == "analyze":
+        try:
+            results = scan_firmware(args.firmware_path)
+            report = analyze_filesystems(results)
+        except (OSError, ValueError, subprocess.CalledProcessError) as error:
+            parser.error(str(error))
+
+        print(json.dumps(report, indent=4))
+        return
 
     if args.command == "extract":
         try:
             output_dir = extract_firmware(
                 args.firmware_path,
-                args.output_dir
+                args.output_dir,
             )
         except (OSError, ValueError, subprocess.CalledProcessError) as error:
             parser.error(str(error))
@@ -131,7 +114,7 @@ def main():
         try:
             result = compare_directories(
                 args.firmware_a,
-                args.firmware_b
+                args.firmware_b,
             )
         except (FileNotFoundError, NotADirectoryError) as error:
             parser.error(str(error))
@@ -144,14 +127,13 @@ def main():
                 "modified": result.modified,
                 "unchanged": result.unchanged,
             }
-
             print(json.dumps(report, indent=4))
             return
 
         print("\nFWDiff Intelligence - Comparison Report")
         print("=" * 45)
-
         print("\nSummary:")
+
         for category, count in result.summary.items():
             print(f"  {category.capitalize()}: {count}")
 
@@ -172,8 +154,9 @@ def main():
             else:
                 print("  None")
 
-    else:
-        parser.print_help()
+        return
+
+    parser.print_help()
 
 
 if __name__ == "__main__":
