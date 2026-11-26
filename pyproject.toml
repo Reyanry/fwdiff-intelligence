@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fwdiff-intelligence"
+version = "0.1.0"
+description = "Evidence-driven firmware comparison and reverse engineering platform"
+readme = "README.md"
+requires-python = ">=3.12"
+license = "MIT"
+authors = [{ name = "Reyanry" }]
+dependencies = []
+
+[project.scripts]
+fwdiff = "fwdiff.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
