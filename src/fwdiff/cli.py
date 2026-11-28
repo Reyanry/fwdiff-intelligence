@@ -9,6 +9,7 @@ import json
 import subprocess
 from pathlib import Path
 
+from fwdiff.comparison.filesystems import compare_filesystems
 from fwdiff.comparison.engine import compare_directories
 from fwdiff.firmware.extract import extract_firmware
 from fwdiff.firmware.identify import identify_file
@@ -83,6 +84,14 @@ def main():
         "analyze",
         help="Analyze filesystem structures in a firmware image.",
     )
+        # Compare filesystem structures
+    filesystem_compare_parser = subparsers.add_parser(
+        "compare-filesystems",
+        help="Compare filesystem structures in two firmware images.",
+    )
+    filesystem_compare_parser.add_argument("firmware_a", type=Path)
+    filesystem_compare_parser.add_argument("firmware_b", type=Path)
+
     analyze_parser.add_argument("firmware_path", type=Path)
 
     # Components command
@@ -126,6 +135,19 @@ def main():
         try:
             results = scan_firmware(args.firmware_path)
             report = analyze_filesystems(results)
+        except (OSError, ValueError, subprocess.CalledProcessError) as error:
+            parser.error(str(error))
+
+        print(json.dumps(report, indent=4))
+        return
+
+
+    # Compare filesystem structures
+    if args.command == "compare-filesystems":
+        try:
+            scan_a = scan_firmware(args.firmware_a)
+            scan_b = scan_firmware(args.firmware_b)
+            report = compare_filesystems(scan_a, scan_b)
         except (OSError, ValueError, subprocess.CalledProcessError) as error:
             parser.error(str(error))
 
