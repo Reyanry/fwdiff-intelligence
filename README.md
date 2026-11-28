@@ -37,6 +37,13 @@ It helps identify firmware file types, detect filesystem structures, extract fir
 
 Security findings are indicators for further investigation, not proof of vulnerabilities.
 
+### Binary intelligence and reverse engineering
+- Analyze ELF binary metadata and architecture.
+- Compare binary inventories using SHA-256 hashes.
+- Run Ghidra headlessly to extract function and external symbol information.
+- Correlate Ghidra results with firmware security and component findings.
+- Generate structured evidence-based intelligence reports.
+
 ## Requirements
 
 - Python 3.12 or newer
@@ -192,9 +199,10 @@ python -m pytest -q
 - Direct SquashFS extraction supports whole-file SquashFS images; embedded filesystem offsets are not handled by that path.
 - Security analysis uses heuristic indicators and may produce false positives or miss issues.
 - Extracted filesystem permissions may not preserve original firmware permissions.
-- Advanced binary analysis and automated Ghidra integration are not implemented.
-- AI-assisted analysis and HTML reports are not implemented.
-
+- Binary analysis currently focuses on ELF metadata and Ghidra-exported information.
+- Ghidra integration requires a working Ghidra installation and Java runtime.
+- Intelligence analysis uses local evidence-based rules; generative AI integration is not implemented.
+- HTML reports are not implemented.
 ## Development Status
 
 FWDiff Intelligence is an evolving firmware analysis project.

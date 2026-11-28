@@ -21,6 +21,7 @@ from fwdiff.firmware.scan import scan_firmware
 from fwdiff.intelligence.filesystems import analyze_filesystems
 from fwdiff.intelligence.components import analyze_components
 from fwdiff.intelligence.security import analyze_security
+from fwdiff.intelligence.analysis_engine import analyze_evidence
 from fwdiff.reports.generator import (
     generate_comparison_report,
     save_json_report,
@@ -135,6 +136,18 @@ def main():
     )
     security_parser.add_argument("directory", type=Path)
 
+    # Intelligence command
+    intelligence_parser = subparsers.add_parser(
+        "intelligence",
+        help="Generate evidence-based firmware intelligence analysis.",
+    )
+    intelligence_parser.add_argument("directory", type=Path)
+    intelligence_parser.add_argument("--output", type=Path)
+    intelligence_parser.add_argument(
+        "--ghidra",
+        type=Path,
+        help="Path to an existing Ghidra JSON analysis report.",
+    )
     args = parser.parse_args()
 
     # Ghidra analysis
@@ -320,6 +333,35 @@ def main():
 
         return
 
+    # Evidence-based intelligence analysis
+    if args.command == "intelligence":
+        try:
+            security_report = analyze_security(args.directory)
+            component_report = analyze_components(args.directory)
+
+            ghidra_report = None
+
+            if args.ghidra:
+                with args.ghidra.open("r", encoding="utf-8") as file:
+                    ghidra_report = json.load(file)
+
+            report = analyze_evidence(
+                security_report,
+                component_report,
+                ghidra_report,
+            )
+
+            if args.output:
+                saved_path = save_json_report(report, args.output)
+                print(f"Report saved: {saved_path}")
+                return
+
+            print(json.dumps(report, indent=4))
+
+        except (OSError, ValueError) as error:
+            parser.error(str(error))
+
+        return
     parser.print_help()
 
 
