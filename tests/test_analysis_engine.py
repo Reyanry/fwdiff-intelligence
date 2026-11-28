@@ -2,6 +2,8 @@ from fwdiff.intelligence.analysis_engine import analyze_evidence
 
 
 def test_analyze_evidence_correlates_security_and_components():
+
+
     security_report = {
         "findings": [
             {
@@ -10,7 +12,9 @@ def test_analyze_evidence_correlates_security_and_components():
                 "path": "etc/config.conf",
                 "line": 12,
                 "evidence": "Possible hardcoded credential detected",
-            },
+                "rule_id": "SEC-CRED-001",
+                "evidence_excerpt": "password=[REDACTED]" ,
+             },
             {
                 "type": "suid_file",
                 "severity": "high",
@@ -44,7 +48,8 @@ def test_analyze_evidence_correlates_security_and_components():
         "executables",
     }
 
-
+    assert report["findings"][0]["rule_id"] == "SEC-CRED-001"
+    assert report["findings"][0]["evidence_excerpt"] == "password=[REDACTED]"
 def test_analyze_evidence_ignores_unknown_finding_types():
     security_report = {
         "findings": [

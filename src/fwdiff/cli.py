@@ -39,7 +39,7 @@ def main():
     parser.add_argument(
         "--version",
         action="version",
-        version="FWDiff Intelligence 0.2.0",
+        version="FWDiff Intelligence 0.3.0",
     )
 
     subparsers = parser.add_subparsers(dest="command")

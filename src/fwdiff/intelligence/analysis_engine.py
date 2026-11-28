@@ -115,6 +115,8 @@ def analyze_evidence(
             "line": finding.get("line"),
             "component": component.get("category", "unknown"),
             "evidence": finding.get("evidence", ""),
+            "rule_id": finding.get("rule_id"),
+            "evidence_excerpt": finding.get("evidence_excerpt"),
             "explanation": knowledge["explanation"],
             "recommendation": knowledge["recommendation"],
             "confidence": "indicator",

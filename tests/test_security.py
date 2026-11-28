@@ -87,3 +87,13 @@ def test_detect_sgid_file(tmp_path):
         for finding in result["findings"]
     )
 
+def test_credential_finding_redacts_secret_from_evidence(tmp_path):
+    config = tmp_path / "config.conf"
+    config.write_text("password=admin123")
+
+    result = analyze_security(tmp_path)
+    finding = result["findings"][0]
+
+    assert finding["rule_id"] == "SEC-CRED-001"
+    assert finding["evidence_excerpt"] == "password=[REDACTED]"
+    assert "admin123" not in str(finding)
