@@ -9,6 +9,7 @@ import json
 import subprocess
 from pathlib import Path
 
+from fwdiff.reverse.ghidra import analyze_with_ghidra
 from fwdiff.reverse.compare import compare_binary_inventories
 from fwdiff.reverse.inventory import analyze_binary_inventory
 from fwdiff.reverse.binary import analyze_binary
@@ -74,6 +75,15 @@ def main():
     )
     binary_parser.add_argument("file_path", type=Path)
 
+       # Ghidra analysis command
+    ghidra_parser = subparsers.add_parser(
+        "ghidra",
+        help="Perform advanced binary analysis using Ghidra.",
+    )
+    ghidra_parser.add_argument("file_path", type=Path)
+    ghidra_parser.add_argument("--output", type=Path)
+
+
     # Binary inventory command
     inventory_parser = subparsers.add_parser(
         "binary-inventory",
@@ -126,6 +136,29 @@ def main():
     security_parser.add_argument("directory", type=Path)
 
     args = parser.parse_args()
+
+    # Ghidra analysis
+    if args.command == "ghidra":
+        try:
+            report = analyze_with_ghidra(
+                args.file_path,
+                args.output,
+            )
+        except (OSError, ValueError, RuntimeError) as error:
+            parser.error(str(error))
+
+        print("\nFWDiff Intelligence - Ghidra Analysis")
+        print("=" * 40)
+        print(f"Binary:           {report['binary']}")
+        print(f"Architecture:     {report['architecture']}")
+        print(f"Compiler:         {report['compiler']}")
+        print(f"Functions:        {report['function_count']}")
+        print(f"External symbols: {report['external_symbol_count']}")
+
+        if args.output:
+            print(f"JSON report:      {args.output}")
+
+        return
 
     # Binary analysis
     if args.command == "binary":
