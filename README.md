@@ -80,10 +80,21 @@ Requires a working Ghidra installation and Java runtime.
 - Incorporate Ghidra analysis results.
 - Generate structured JSON intelligence reports.
 
-The intelligence engine currently uses local evidence-based rules. Generative AI integration is not implemented.
+The core intelligence engine uses local evidence-based rules. Optional generative AI enrichment is available through Ollama.
 
+### 9. Local AI analysis
+
+- Optional local AI enrichment using Ollama.
+- Supports Qwen 2.5 3B by default.
+- Generates explanations and recommendations for detected security findings.
+- Preserves original rule-based findings and evidence.
+- Adds an overall AI assessment to the JSON report.
+- Runs locally without paid AI API services.
+- Supports custom Ollama models through the CLI.
 ## Requirements
 
+- Ollama (optional, for local AI analysis)
+- A locally downloaded Ollama model, such as Qwen 2.5 3B (optional)
 - Python 3.12 or newer
 - Git
 - `file`
@@ -110,7 +121,7 @@ python -m venv .venv
 Activate it:
 
 ```bash
-source .venv/bin/activate
+source .venv/bin/activate.fish
 ```
 
 Install the project:
@@ -124,6 +135,22 @@ Verify:
 ```bash
 fwdiff --version
 ```
+
+
+Immediately after it, insert:
+
+Paste:
+
+```markdown
+### Optional: Set up local AI with Ollama
+
+FWDiff supports optional local AI analysis through Ollama.
+
+1. Install Ollama by following the instructions at https://ollama.com/download.
+2. Download the default model:
+
+```bash
+ollama pull qwen2.5:3b
 
 ## Usage
 
@@ -207,6 +234,45 @@ fwdiff intelligence extracted/ \
     --output reports/intelligence.json
 ```
 
+### Generate AI-enriched firmware intelligence
+
+Run firmware intelligence analysis with local Ollama AI:
+
+```bash
+fwdiff intelligence extracted/ --ai
+```
+
+Save the AI-enriched report:
+
+```bash
+fwdiff intelligence extracted/ --ai \
+    --output reports/ai-intelligence.json
+```
+
+Include Ghidra results in AI analysis:
+
+```bash
+fwdiff intelligence extracted/ \
+    --ghidra reports/ghidra.json \
+    --ai \
+    --output reports/ai-intelligence.json
+```
+
+Use a different Ollama model:
+
+```bash
+fwdiff intelligence extracted/ --ai --model llama3.2:3b
+```
+
+Download the alternative model before using it:
+
+```bash
+ollama pull llama3.2:3b
+```
+
+Without `--ai`, FWDiff uses its original evidence-based analysis without calling Ollama.
+
+
 Use `fwdiff --help` and `fwdiff <command> --help` to inspect available options.
 
 ## Example Security Finding
@@ -242,14 +308,18 @@ python -m pytest -q
 - Extracted filesystem permissions may not preserve original firmware permissions.
 - ELF analysis focuses on metadata; deeper reverse engineering uses Ghidra.
 - Ghidra analysis requires a compatible installation and Java runtime.
-- Intelligence analysis is rule-based, not generative AI.
+- The core intelligence engine is evidence-based, with optional generative AI enrichment through Ollama.
+- AI-generated explanations and recommendations may contain inaccuracies and require analyst review.
+- Local AI analysis requires Ollama and a downloaded compatible model.
+- AI enriches existing findings; it does not independently verify vulnerabilities.
+- AI performance depends on available system memory and hardware.
 - HTML reporting is not implemented.
 
 ## Development Status
 
-**Current version: 0.3.0**
+**Current version: 0.4.0**
 
-FWDiff Intelligence is an evolving firmware analysis project. Version 0.3.0 focuses on firmware comparison, filesystem intelligence, binary analysis, Ghidra integration, security evidence, and structured intelligence reports.
+FWDiff Intelligence is an evolving firmware analysis project. Version 0.4.0 focuses on firmware comparison, filesystem intelligence, binary analysis, Ghidra integration, security evidence, and structured intelligence reports.
 
 ## License
 

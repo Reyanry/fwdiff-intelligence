@@ -9,6 +9,7 @@ import json
 import subprocess
 from pathlib import Path
 
+from fwdiff.intelligence.ollama import analyze_with_ollama
 from fwdiff.reverse.ghidra import analyze_with_ghidra
 from fwdiff.reverse.compare import compare_binary_inventories
 from fwdiff.reverse.inventory import analyze_binary_inventory
@@ -39,7 +40,7 @@ def main():
     parser.add_argument(
         "--version",
         action="version",
-        version="FWDiff Intelligence 0.3.0",
+        version="FWDiff Intelligence 0.4.0",
     )
 
     subparsers = parser.add_subparsers(dest="command")
@@ -148,8 +149,18 @@ def main():
         type=Path,
         help="Path to an existing Ghidra JSON analysis report.",
     )
-    args = parser.parse_args()
+    intelligence_parser.add_argument(
+        "--ai",
+        action="store_true",
+        help="Enrich the evidence report using local Ollama AI.",
+    )
+    intelligence_parser.add_argument(
+        "--model",
+        default="qwen2.5:3b",
+        help="Local Ollama model to use (default: qwen2.5:3b).",
+    )
 
+    args = parser.parse_args()
     # Ghidra analysis
     if args.command == "ghidra":
         try:
@@ -177,7 +188,9 @@ def main():
     if args.command == "binary":
         try:
             report = analyze_binary(args.file_path)
-        except (OSError, ValueError) as error:
+
+        except (OSError, ValueError, RuntimeError) as error:
+
             parser.error(str(error))
 
         print(json.dumps(report, indent=4))
@@ -333,6 +346,7 @@ def main():
 
         return
 
+
     # Evidence-based intelligence analysis
     if args.command == "intelligence":
         try:
@@ -351,6 +365,14 @@ def main():
                 ghidra_report,
             )
 
+            # Optional local AI enrichment
+            if args.ai:
+                print("Running local AI analysis with Ollama...")
+                report = analyze_with_ollama(
+                    report,
+                    model=args.model,
+                )
+
             if args.output:
                 saved_path = save_json_report(report, args.output)
                 print(f"Report saved: {saved_path}")
@@ -358,11 +380,10 @@ def main():
 
             print(json.dumps(report, indent=4))
 
-        except (OSError, ValueError) as error:
+        except (OSError, ValueError, RuntimeError) as error:
             parser.error(str(error))
 
         return
-    parser.print_help()
 
 
 if __name__ == "__main__":
