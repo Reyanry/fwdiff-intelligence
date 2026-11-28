@@ -9,6 +9,9 @@ import json
 import subprocess
 from pathlib import Path
 
+from fwdiff.reverse.compare import compare_binary_inventories
+from fwdiff.reverse.inventory import analyze_binary_inventory
+from fwdiff.reverse.binary import analyze_binary
 from fwdiff.comparison.filesystems import compare_filesystems
 from fwdiff.comparison.engine import compare_directories
 from fwdiff.firmware.extract import extract_firmware
@@ -39,23 +42,15 @@ def main():
 
     subparsers = parser.add_subparsers(dest="command")
 
-    # Compare command
+    # Compare firmware directories
     compare_parser = subparsers.add_parser(
         "compare",
         help="Compare two firmware directories.",
     )
     compare_parser.add_argument("firmware_a", type=Path)
     compare_parser.add_argument("firmware_b", type=Path)
-    compare_parser.add_argument(
-        "--json",
-        action="store_true",
-        help="Output comparison results as JSON.",
-    )
-    compare_parser.add_argument(
-        "--output",
-        type=Path,
-        help="Save the comparison report as a JSON file.",
-    )
+    compare_parser.add_argument("--json", action="store_true")
+    compare_parser.add_argument("--output", type=Path)
 
     # Identify command
     identify_parser = subparsers.add_parser(
@@ -72,6 +67,28 @@ def main():
     extract_parser.add_argument("firmware_path", type=Path)
     extract_parser.add_argument("output_dir", type=Path)
 
+    # Binary analysis command
+    binary_parser = subparsers.add_parser(
+        "binary",
+        help="Analyze basic metadata of an ELF binary.",
+    )
+    binary_parser.add_argument("file_path", type=Path)
+
+    # Binary inventory command
+    inventory_parser = subparsers.add_parser(
+        "binary-inventory",
+        help="Discover and analyze ELF binaries in extracted firmware.",
+    )
+    inventory_parser.add_argument("directory", type=Path)
+
+    # Compare binary inventories
+    binary_compare_parser = subparsers.add_parser(
+        "compare-binaries",
+        help="Compare ELF binaries in two extracted firmware directories.",
+    )
+    binary_compare_parser.add_argument("directory_a", type=Path)
+    binary_compare_parser.add_argument("directory_b", type=Path)
+
     # Scan command
     scan_parser = subparsers.add_parser(
         "scan",
@@ -79,20 +96,20 @@ def main():
     )
     scan_parser.add_argument("firmware_path", type=Path)
 
-    # Analyze command
+    # Analyze filesystem command
     analyze_parser = subparsers.add_parser(
         "analyze",
         help="Analyze filesystem structures in a firmware image.",
     )
-        # Compare filesystem structures
+    analyze_parser.add_argument("firmware_path", type=Path)
+
+    # Compare filesystem structures
     filesystem_compare_parser = subparsers.add_parser(
         "compare-filesystems",
         help="Compare filesystem structures in two firmware images.",
     )
     filesystem_compare_parser.add_argument("firmware_a", type=Path)
     filesystem_compare_parser.add_argument("firmware_b", type=Path)
-
-    analyze_parser.add_argument("firmware_path", type=Path)
 
     # Components command
     components_parser = subparsers.add_parser(
@@ -109,6 +126,39 @@ def main():
     security_parser.add_argument("directory", type=Path)
 
     args = parser.parse_args()
+
+    # Binary analysis
+    if args.command == "binary":
+        try:
+            report = analyze_binary(args.file_path)
+        except (OSError, ValueError) as error:
+            parser.error(str(error))
+
+        print(json.dumps(report, indent=4))
+        return
+
+    # Binary inventory
+    if args.command == "binary-inventory":
+        try:
+            report = analyze_binary_inventory(args.directory)
+        except (OSError, ValueError) as error:
+            parser.error(str(error))
+
+        print(json.dumps(report, indent=4))
+        return
+
+    # Compare binary inventories
+    if args.command == "compare-binaries":
+        try:
+            report = compare_binary_inventories(
+                args.directory_a,
+                args.directory_b,
+            )
+        except (OSError, ValueError) as error:
+            parser.error(str(error))
+
+        print(json.dumps(report, indent=4))
+        return
 
     # Identify
     if args.command == "identify":
@@ -140,7 +190,6 @@ def main():
 
         print(json.dumps(report, indent=4))
         return
-
 
     # Compare filesystem structures
     if args.command == "compare-filesystems":
